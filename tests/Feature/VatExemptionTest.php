@@ -49,6 +49,8 @@ class VatExemptionTest extends TestCase
 
         $xml = $this->app->make(UblGenerator::class)->generate($invoice);
 
+        $this->assertStringNotContainsString('1000000000', $xml, 'A walk-in buyer goes without an ID, not with an invented one.');
+
         $this->assertStringContainsString('<cbc:TaxExemptionReasonCode>VATEX-SA-30</cbc:TaxExemptionReasonCode>', $xml);
         $this->assertSame(2, preg_match_all('/<cbc:ID[^>]*>E<\/cbc:ID>/', $xml));
         $this->assertStringNotContainsString('>S</cbc:ID>', $xml);
