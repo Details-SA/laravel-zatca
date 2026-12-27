@@ -343,13 +343,6 @@ class UblGenerator
 
         // For simplified invoices without buyer info, use minimal placeholder
         if ($isSimplified && empty($buyer)) {
-            // Party identification with NAT scheme for individual customers
-            $partyId = $this->createElement('cac:PartyIdentification');
-            $id = $this->createElement('cbc:ID', '1000000000');
-            $id->setAttribute('schemeID', 'NAT');
-            $partyId->appendChild($id);
-            $party->appendChild($partyId);
-
             // Minimal postal address with country only (allowed for B2C)
             $postal = $this->createElement('cac:PostalAddress');
             $country = $this->createElement('cac:Country');
@@ -388,24 +381,23 @@ class UblGenerator
                 // Use VAT number with TIN scheme for B2B
                 $buyerId = $buyer['vat_number'];
                 $schemeId = 'TIN';
-            } elseif ($isSimplified) {
-                // For simplified without any ID, use placeholder NAT
-                $buyerId = '1000000000';
-                $schemeId = 'NAT';
-            } else {
+            } elseif (! $isSimplified) {
                 // For standard invoices, buyer ID is required - use placeholder if not provided
                 // This will trigger BR-KSA-F-13 warning but at least the XML structure is valid
                 $buyerId = '1000000000';
                 $schemeId = 'NAT';
             }
 
-            // Format the buyer ID to comply with BR-KSA-F-13
-            $buyerId = $this->formatBuyerRegistrationNumber($buyerId, $schemeId);
+            // A walk-in buyer has no ID, and ZATCA warns about an invented one (BR-KSA-F-13).
+            if ($buyerId !== null) {
+                // Format the buyer ID to comply with BR-KSA-F-13
+                $buyerId = $this->formatBuyerRegistrationNumber($buyerId, $schemeId);
 
-            $id = $this->createElement('cbc:ID', $buyerId);
-            $id->setAttribute('schemeID', $schemeId);
-            $partyId->appendChild($id);
-            $party->appendChild($partyId);
+                $id = $this->createElement('cbc:ID', $buyerId);
+                $id->setAttribute('schemeID', $schemeId);
+                $partyId->appendChild($id);
+                $party->appendChild($partyId);
+            }
 
             // Postal address
             // For B2B (standard) with SA buyer, full address is required
